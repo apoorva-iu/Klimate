@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Klimate - Aesthetic Glassmorphism Weather App</title> 
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <style>
+        /* Apply custom font (Bold) and light blue background */
+        body {
+            /* NOTE: Replace './images/img2.jpg' with a path to your own background image */
+            background: url('./images/img2.jpg') center/cover no-repeat fixed;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            font-family: 'Inter', sans-serif;
+            font-weight: bold;
+            color: #000000;
+        }
+
+        /* Set black text color for all content */
+        #app, .glass-card {
+            color: #000000; /* Black text for all content */
+        }
+        
+        /* 🔥 ENHANCED GLASSMORPHISM EFFECT (MORE TRANSPARENT) 🔥 */
+        .glass-card {
+            background-color: rgba(255, 255, 255, 0.3); /* Significantly more transparent white */
+            backdrop-filter: blur(15px) saturate(180%); /* Slightly more blur */
+            -webkit-backdrop-filter: blur(15px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.5); /* Lighter white border */
+            box-shadow: 0 4px 10px 0 rgba(0, 0, 0, 0.08); /* Softer shadow */
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-2px); /* Slightly more lift on hover */
+            box-shadow: 0 8px 20px 0 rgba(0, 0, 0, 0.12); /* Slightly stronger shadow on hover */
+        }
+
+        /* Search bar styling */
+        #city-input {
+            background-color: rgba(255, 255, 255, 0.5); /* More transparent input */
+            color: #000000;
+            transition: all 0.3s ease;
+            padding-right: 3.5rem;
+            font-family: 'Inter', sans-serif; /* Use Inter for clear input text */
+        }
+        #city-input::placeholder {
+            color: rgba(0, 0, 0, 0.5); /* Black placeholder text */
+        }
+        #city-input:focus {
+            background-color: rgba(255, 255, 255, 0.7); /* Slightly more opaque on focus */
+        }
+        
+        /* Search Button Positioning */
+        #search-button {
+            position: absolute;
+            right: 0.5rem; 
+            top: 50%;
+            transform: translateY(-50%);
+            height: 2.5rem; 
+            width: 2.5rem;
+            border-radius: 9999px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        /* Style for primary text (City Name) */
+        .cursive-primary {
+            text-transform: lowercase;
+            font-family: 'Dancing Script', cursive;
+            font-size: 3.8rem; /* Increased font size */
+            font-weight: 700; /* Bold */
+            line-height: 1;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2); 
+        }
+        
+        /* 🔥 New Style for the main "Klimate" title (HIGH VISIBILITY UPDATE) 🔥 */
+        #app-title {
+            text-transform: uppercase; 
+            font-family: 'Dancing Script', cursive;
+            font-size: 5.5rem; 
+            font-weight: 900; 
+            /* Changed color to a bright, visible primary color */
+            color: #FFFFFF; /* Bright White */ 
+            /* Added a thick, dark shadow for high contrast and glow effect */
+            text-shadow: 
+                         0 0 10px rgba(0, 0, 0, 0.9), /* Stronger Outer Glow */
+                         0 0 20px rgba(0, 0, 0, 0.7),
+                         0 0 4px rgba(255, 255, 255, 0.8); /* Inner Highlight */
+            letter-spacing: 5px; 
+        }
+        
+        /* Style for secondary text (Metric values, day names, date/time) */
+        .cursive-secondary {
+            text-transform: lowercase;
+            font-family: 'Dancing Script', cursive;
+            font-size: 2.0rem; 
+            font-weight: 700; 
+            line-height: 1.2;
+            text-shadow: 0.5px 0.5px 1px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Standard font for labels, also made bolder */
+        .label-inter {
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem; 
+            font-weight: 500; 
+            text-transform: uppercase;
+            opacity: 0.7;
+        }
+
+        /* Adjusting main temperature size and style */
+        #temperature {
+            font-size: 5rem; 
+            line-height: 1;
+            font-weight: 500; 
+            text-shadow: 2px 2px 3px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* Adjusting condition text style */
+        #condition {
+            font-family: 'Inter', sans-serif; 
+            text-shadow: none;
+            font-weight: 400; 
+            font-size: 1.3rem; 
+            opacity: 0.9;
+        }
+
+        /* Tooltip and Chart text styles */
+        .chartjs-tooltip-title, .chartjs-tooltip-body {
+             font-family: 'Dancing Script', cursive !important; 
+             color: #000 !important; 
+        }
+        
+        /* New style for the detailed summary */
+        #weather-summary {
+            margin-top: 1rem;
+            font-size: 1.1rem; 
+            text-transform: capitalize; 
+            font-family: 'Inter', sans-serif;
+            font-weight: 700; 
+            line-height: 1.4;
+            opacity: 1;
+            color: #000000; 
+        }
+        
+        /* Style for the C/F Toggle button */
+        #unit-toggle {
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background-color: rgba(255, 255, 255, 0.6);
+            color: #000000;
+            border: 2px solid rgba(59, 130, 246, 0.5);
+        }
+        #unit-toggle:hover {
+            background-color: rgba(255, 255, 255, 0.8);
+            border-color: rgb(59, 130, 246);
+        }
+
+        /* Very bold black text for recommendations and comparisons */
+        .bold-black-text {
+            color: #000000 !important;
+            font-weight: 900 !important;
+        }
+        
+        /* Title Bar Centering Fix */
+        #title-bar {
+            width: 100%;
+            display: flex;
+            justify-content: center; /* Center the title group */
+            align-items: center;
+            position: relative; /* Establish context for absolute positioning */
+        }
+        #app-title-container {
+            flex-grow: 1;
+            text-align: center;
+        }
+        #unit-toggle {
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .chat-bubble {
+            max-width: 85%;
+            word-wrap: break-word;
+            padding: 0.75rem 1rem;
+            border-radius: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .chat-bubble-user {
+            background-color: rgba(59, 130, 246, 0.7);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 0.25rem;
+        }
+
+        .chat-bubble-ai {
+            background-color: rgba(100, 150, 200, 0.5);
+            color: #000000;
+            align-self: flex-start;
+            border-bottom-left-radius: 0.25rem;
+        }
+
+        #chat-messages {
+            display: flex;
+            flex-direction: column;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .wind-compass {
+            position: relative;
+            width: 150px;
+            height: 150px;
+            margin: 0 auto;
+            border: 3px solid rgba(0, 0, 0, 0.2);
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(100, 150, 200, 0.1), rgba(100, 150, 200, 0.3));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .compass-arrow {
+            position: absolute;
+            width: 40px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            transition: transform 0.5s ease;
+        }
+
+        .compass-directions {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .compass-n, .compass-s, .compass-e, .compass-w {
+            position: absolute;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        .compass-n {
+            top: 5px;
+        }
+
+        .compass-s {
+            bottom: 5px;
+        }
+
+        .compass-e {
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: auto;
+        }
+
+        .compass-w {
+            left: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: auto;
+        }
+
+        .alert-box {
+            padding: 1rem;
+            border-radius: 1rem;
+            margin-bottom: 0.75rem;
+            border-left: 4px solid;
+            animation: slideIn 0.3s ease;
+        }
+
+        .alert-storm {
+            border-left-color: #fbbf24;
+            background-color: rgba(251, 191, 36, 0.2);
+            color: #b45309;
+        }
+
+        .alert-heat {
+            border-left-color: #ef4444;
+            background-color: rgba(239, 68, 68, 0.2);
+            color: #7f1d1d;
+        }
+
+        .alert-rain {
+            border-left-color: #3b82f6;
+            background-color: rgba(59, 130, 246, 0.2);
+            color: #1e3a8a;
+        }
+
+        .alert-wind {
+            border-left-color: #10b981;
+            background-color: rgba(16, 185, 129, 0.2);
+            color: #065f46;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .activity-recommendation {
+            padding: 0.75rem;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-radius: 0.5rem;
+            margin-bottom: 0.5rem;
+            border-left: 3px solid;
+        }
+
+        .activity-jogging { border-left-color: #10b981; }
+        .activity-walk { border-left-color: #3b82f6; }
+        .activity-shopping { border-left-color: #f59e0b; }
+        .activity-commute { border-left-color: #8b5cf6; }
+        .activity-photography { border-left-color: #ef4444; }
+        .activity-studying { border-left-color: #06b6d4; }
+        .activity-gaming { border-left-color: #84cc16; }
+        .activity-drying { border-left-color: #f97316; }
+    </style>
+</head>
+<body class="p-4">
+
+    <div id="app" class="w-full max-w-7xl mx-auto p-4">
+
+        <div id="title-bar" class="mb-8">
+            <div id="app-title-container">
+                <h1 id="app-title">klimate</h1>
+            </div>
+            <button id="unit-toggle" class="glass-card">Switch to °F</button>
+        </div>
+        <div class="flex justify-center mb-10">
+            <div class="flex items-center gap-2 w-full max-w-xl">
+                <div class="relative flex-1">
+                    <input type="text" id="city-input" placeholder="search city (e.g., paris, rome, tokyo)..."
+                            class="w-full p-4 pl-6 pr-12 rounded-full glass-card focus:outline-none focus:ring-4 focus:ring-blue-300">
+                    <button id="search-button" class="absolute right-0 top-1/2 transform -translate-y-1/2 p-2 rounded-full bg-blue-400 text-white hover:bg-blue-500 transition duration-300">
+                        <i data-lucide="search" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <button id="location-icon" class="p-3 rounded-full bg-red-500 text-white hover:bg-red-600 transition duration-300" title="Use current location">
+                    <i data-lucide="map-pin" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="weather-dashboard" class="grid grid-cols-12 gap-6">
+
+            <div class="col-span-12 md:col-span-4 p-8 rounded-3xl glass-card relative overflow-hidden">
+                <div id="weather-icon-main" class="absolute top-4 right-4 text-7xl opacity-80"></div> 
+
+                <h1 id="city-name" class="cursive-primary mb-1">city name</h1>
+                <p id="condition" class="mb-6 lowercase">condition</p>
+                
+                <p id="temperature" class="mb-4">--.--°c</p>
+                
+                <div class="flex flex-col space-y-1">
+                    <div id="date-time" class="flex items-center space-x-2">
+                        <i data-lucide="calendar" class="w-6 h-6 opacity-70"></i>
+                        <span class="cursive-secondary !text-2xl">date & time</span>
+                    </div>
+                    <p id="weather-summary" class="label-inter mt-3">weather summary placeholder...</p>
+                </div>
+            </div>
+
+
+
+            <div class="col-span-12 md:col-span-4 grid grid-cols-2 gap-4">
+                <div class="p-5 rounded-2xl glass-card text-center flex flex-col items-center">
+                    <i data-lucide="droplets" class="w-9 h-9 opacity-80 mb-2 text-blue-500"></i>
+                    <p class="label-inter">humidity</p>
+                    <p id="humidity" class="cursive-secondary mt-1 !text-4xl">--</p>
+                </div>
+                <div class="p-5 rounded-2xl glass-card text-center flex flex-col items-center">
+                    <p class="label-inter">wind compass</p>
+                    <div class="wind-compass mt-2">
+                        <div class="compass-directions">
+                            <div class="compass-n">N</div>
+                            <div class="compass-s">S</div>
+                            <div class="compass-e">E</div>
+                            <div class="compass-w">W</div>
+                        </div>
+                        <div class="compass-arrow" id="wind-arrow" style="transform: rotate(0deg);">⬆️</div>
+                    </div>
+                    <p id="wind-speed" class="cursive-secondary mt-2 !text-2xl">-- m/s</p>
+                </div>
+                <div class="p-5 rounded-2xl glass-card text-center flex flex-col items-center">
+                    <i data-lucide="thermometer" class="w-9 h-9 opacity-80 mb-2 text-red-500"></i>
+                    <p class="label-inter">feels like</p>
+                    <p id="feels-like" class="cursive-secondary mt-1 !text-4xl">--.--</p>
+                </div>
+                <div class="p-5 rounded-2xl glass-card text-center flex flex-col items-center">
+                    <i data-lucide="eye" class="w-9 h-9 opacity-80 mb-2 text-purple-500"></i>
+                    <p class="label-inter">visibility</p>
+                    <p id="visibility" class="cursive-secondary mt-1 !text-4xl">----</p>
+                </div>
+            </div>
+
+            <div class="col-span-12 md:col-span-4 flex flex-col gap-4">
+                <div class="p-5 rounded-2xl glass-card flex flex-col justify-center items-center relative min-h-[150px]">
+                    <h3 class="cursive-primary !text-3xl mb-4">sun movement</h3>
+                    <div id="sunrise-sunset" class="flex justify-around w-full">
+                        <div class="text-center">
+                            <i data-lucide="sunrise" class="w-12 h-12 text-yellow-500 mx-auto mb-1"></i>
+                            <p class="label-inter !text-sm">sunrise</p>
+                            <p id="sunrise-time" class="cursive-secondary !text-2xl">--:--</p>
+                        </div>
+                        <div class="text-center">
+                            <i data-lucide="sunset" class="w-12 h-12 text-orange-500 mx-auto mb-1"></i>
+                            <p class="label-inter !text-sm">sunset</p>
+                            <p id="sunset-time" class="cursive-secondary !text-2xl">--:--</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-5 rounded-2xl glass-card flex-grow">
+                    <h3 class="cursive-primary !text-3xl mb-4">air quality index (aqi)</h3>
+                    <div id="aqi-metrics" class="grid grid-cols-2 gap-4 text-center">
+                        </div>
+                </div>
+
+
+            </div>
+
+            <div class="col-span-12 md:col-span-8 p-6 rounded-3xl glass-card">
+                <h3 class="cursive-primary !text-3xl mb-4">8-hour temperature trend</h3>
+                <div class="w-full h-80">
+                    <canvas id="hourly-chart"></canvas>
+                </div>
+            </div>
+
+            <div class="col-span-12 md:col-span-4 p-6 rounded-3xl glass-card">
+                <h3 class="cursive-primary !text-3xl mb-4">coming 5 days</h3>
+                <div id="five-day-forecast" class="space-y-4">
+                    </div>
+            </div>
+
+            <div id="weather-alerts" class="col-span-12 p-6 rounded-3xl glass-card hidden">
+                <h3 class="cursive-primary !text-3xl mb-4">⚠️ weather alerts</h3>
+                <div id="alerts-container" class="space-y-2">
+                </div>
+            </div>
+
+            <div class="col-span-12 md:col-span-6 p-4 rounded-2xl glass-card">
+                <div class="space-y-6">
+                    <div>
+                        <h3 class="cursive-primary !text-xl mb-2">👕 clothing</h3>
+                        <div id="clothing-advice" class="space-y-1">
+                            <p class="label-inter text-black text-xs bold-black-text">Search a city to get personalized clothing advice</p>
+                        </div>
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="cursive-primary !text-xl mb-3">⏰ hourly activity</h3>
+                        <div id="activity-recommendations" class="space-y-3 min-h-[120px]">
+                            <p class="label-inter text-black text-xs bold-black-text">Search a city to get activity recommendations</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-span-12 md:col-span-6 p-4 rounded-2xl glass-card">
+                <h3 class="cursive-primary !text-xl mb-2">✈️ travel mode</h3>
+                <div class="space-y-4">
+                    <div class="flex gap-2">
+                        <input type="text" id="city-a-input" placeholder="city a" class="flex-1 p-3 rounded-xl glass-card focus:outline-none focus:ring-2 focus:ring-blue-300" style="background-color: rgba(255, 255, 255, 0.5); color: #000000; font-family: 'Inter', sans-serif;">
+                        <input type="text" id="city-b-input" placeholder="city b" class="flex-1 p-3 rounded-xl glass-card focus:outline-none focus:ring-2 focus:ring-blue-300" style="background-color: rgba(255, 255, 255, 0.5); color: #000000; font-family: 'Inter', sans-serif;">
+                        <button id="compare-cities-btn" class="p-3 bg-blue-400 text-white rounded-xl hover:bg-blue-500 transition duration-300">
+                            <i data-lucide="arrow-right-left" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                    <div id="comparison-result" class="space-y-2">
+                    </div>
+                </div>
+            </div>
+
+
+
+            <!-- AI Weather Assistant -->
+            <div id="ai-weather-assistant" class="col-span-12 p-6 rounded-3xl glass-card border-2 border-blue-300">
+                <h3 class="cursive-primary !text-3xl mb-4">🤖 AI Weather Assistant</h3>
+                <div id="chat-messages" class="border border-gray-300 p-4 rounded-xl mb-4 bg-white bg-opacity-20 max-h-64 overflow-y-auto">
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" id="ai-chat-input" placeholder="ask about the weather..." class="flex-1 p-3 rounded-xl glass-card focus:outline-none focus:ring-2 focus:ring-blue-300" style="background-color: rgba(255, 255, 255, 0.6); color: #000000; font-family: 'Inter', sans-serif;">
+                    <button id="ai-send-btn" class="p-3 bg-blue-400 text-white rounded-xl hover:bg-blue-500 transition duration-300">
+                        <i data-lucide="send" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="message-box" class="col-span-12 p-4 text-center hidden rounded-2xl glass-card font-semibold text-2xl">
+                please enter a city name and search.
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+        
+        // --- Configuration ---
+        // 🚨 IMPORTANT: Replace "YOUR_API_KEY_HERE" with your actual OpenWeatherMap API key
+        const API_KEY = "104cb0d6f082299a1c466fd7c6493de3";
+        const BASE_URL = "https://api.openweathermap.org/data/2.5/";
+        // 🚨 OPTIONAL: Add your AI API key here for enhanced AI responses (supports OpenAI GPT-4o-mini or Groq Mixtral)
+        const AI_API_KEY = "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"; // Groq API key
+
+        let currentUnit = 'celsius';
+        
+        // Global storage for raw data
+        let currentWeatherData = null;
+        let forecastData = null;
+        let aqiData = null; 
+        
+        // DOM Elements
+        const cityInput = document.getElementById('city-input');
+        const searchButton = document.getElementById('search-button');
+        const unitToggleButton = document.getElementById('unit-toggle');
+        const messageBox = document.getElementById('message-box');
+        
+        let hourlyChartInstance = null; 
+
+        // --- Utility Functions ---
+
+        function cToF(cTemp) {
+            return (cTemp * 9/5) + 32;
+        }
+
+        function formatTemperature(tempC) {
+            if (currentUnit === 'fahrenheit') {
+                return `${cToF(tempC).toFixed(1)}°f`;
+            }
+            return `${tempC.toFixed(1)}°c`;
+        }
+
+        function showMessage(msg, isError = true) {
+            messageBox.textContent = msg.toLowerCase(); 
+            messageBox.classList.remove('hidden');
+            if (isError) {
+                messageBox.classList.remove('text-green-500');
+                messageBox.classList.add('text-red-500');
+            } else {
+                messageBox.classList.remove('text-red-500');
+                messageBox.classList.add('text-green-500');
+            }
+        }
+
+        function getWeatherIcon(condition) {
+            const lowerCondition = condition.toLowerCase();
+            if (lowerCondition.includes('rain') || lowerCondition.includes('drizzle')) return { name: 'cloud-rain', emoji: '🌧️', color: 'text-blue-500' };
+            if (lowerCondition.includes('thunderstorm')) return { name: 'cloud-lightning', emoji: '⛈️', color: 'text-yellow-500' };
+            if (lowerCondition.includes('snow')) return { name: 'cloud-snow', emoji: '❄️', color: 'text-cyan-500' };
+            if (lowerCondition.includes('clear')) return { name: 'sun', emoji: '☀️', color: 'text-yellow-600' };
+            if (lowerCondition.includes('cloud')) return { name: 'cloud', emoji: '☁️', color: 'text-gray-500' };
+            if (lowerCondition.includes('mist') || lowerCondition.includes('fog') || lowerCondition.includes('haze')) return { name: 'cloud-fog', emoji: '🌫️', color: 'text-gray-600' };
+            return { name: 'cloud-sun', emoji: '🌤️', color: 'text-yellow-500' };
+        }
+
+        async function fetchWithBackoff(url, maxRetries = 3, delay = 1000) {
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url);
+                    if (!response.ok) {
+                        throw new Error(`http error! status: ${response.status}`);
+                    }
+                    return await response.json();
+                } catch (error) {
+                    if (i === maxRetries - 1) throw error; 
+                    await new Promise(resolve => setTimeout(resolve, delay * (2 ** i)));
+                }
+            }
+        }
+
+        // --- Data Fetching ---
+
+        async function fetchWeatherData(city) {
+            if (!API_KEY || API_KEY === "YOUR_API_KEY_HERE") {
+                showMessage("error: api_key is missing. please paste your openweathermap key into the code.", true);
+                return;
+            }
+
+            showMessage("fetching weather data...", false);
+            
+            try {
+                // 1. Fetch Current Weather + Coordinates (Always use Metric)
+                const currentUrl = `${BASE_URL}weather?q=${city}&units=metric&appid=${API_KEY}`;
+                const currentResponse = await fetchWithBackoff(currentUrl);
+                currentWeatherData = currentResponse; 
+
+                const { lat, lon } = currentWeatherData.coord;
+                
+                // 2. Fetch Forecast (Always use Metric)
+                const forecastUrl = `${BASE_URL}forecast?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`;
+                const forecastResponse = await fetchWithBackoff(forecastUrl);
+                forecastData = forecastResponse; 
+
+                // 3. Fetch Air Quality Index (AQI) 
+                const aqiUrl = `${BASE_URL}air_pollution?lat=${lat}&lon=${lon}&appid=${API_KEY}`;
+                const aqiResponse = await fetchWithBackoff(aqiUrl);
+                aqiData = aqiResponse; 
+
+                messageBox.classList.add('hidden');
+                
+                // Render all data using the current unit (defaults to Celsius)
+                renderAllData(currentWeatherData, forecastData, aqiData);
+
+            } catch (error) {
+                console.error("error fetching data:", error);
+                showMessage(`could not fetch data for "${city}". please check the city name and your api key.`, true);
+            }
+        }
+        
+        // --- Live Location Functions ---
+
+        function validateCoordinates(lat, lon) {
+            // Basic coordinate validation
+            if (lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+                return { valid: false, reason: 'Coordinates out of valid range' };
+            }
+
+            // Check for obviously wrong coordinates (like 0,0 which is in the ocean)
+            if (Math.abs(lat) < 0.1 && Math.abs(lon) < 0.1) {
+                return { valid: false, reason: 'Coordinates appear to be default/invalid (0,0)' };
+            }
+
+            // Check for known test coordinates
+            if ((Math.abs(lat - 37.7749) < 0.01 && Math.abs(lon - (-122.4194)) < 0.01) ||
+                (Math.abs(lat - 40.7128) < 0.01 && Math.abs(lon - (-74.0060)) < 0.01)) {
+                return { valid: false, reason: 'Coordinates appear to be test/default values' };
+            }
+
+            return { valid: true };
+        }
+
+        function enableLiveLocation() {
+            const locationIcon = document.getElementById('location-icon');
+
+            if (!navigator.geolocation) {
+                showMessage('Geolocation is not supported by this browser.', true);
+                return;
+            }
+
+            showMessage('Getting your location...', false);
+            locationIcon.disabled = true;
+            locationIcon.style.opacity = '0.5';
+
+            navigator.geolocation.getCurrentPosition(
+                async (position) => {
+                    const { latitude, longitude, accuracy } = position.coords;
+                    console.log('Location obtained:', { latitude, longitude, accuracy });
+                    console.log('Coordinates URL:', `https://www.google.com/maps?q=${latitude},${longitude}`);
+
+                    // Validate coordinates
+                    const validation = validateCoordinates(latitude, longitude);
+                    if (!validation.valid) {
+                        console.warn('Invalid coordinates detected:', validation.reason);
+                        showMessage(`Warning: ${validation.reason}. Using coordinates anyway.`, true);
+                    }
+
+                    // Show coordinates to user for verification
+                    showMessage(`Location detected: ${latitude.toFixed(6)}, ${longitude.toFixed(6)} (accuracy: ${accuracy.toFixed(0)}m). Check console for Maps link.`, false);
+
+                    await loadWeatherByCoordinates(latitude, longitude);
+                    showMessage('Weather updated for your location!', false);
+                    locationIcon.disabled = false;
+                    locationIcon.style.opacity = '1';
+                },
+                (error) => {
+                    console.error('Geolocation error:', error);
+                    let errorMessage = 'Unable to get location.';
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMessage = 'Location access denied. Please enable location permissions in your browser settings and try again.';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMessage = 'Location information is unavailable. Please check your GPS or network connection.';
+                            break;
+                        case error.TIMEOUT:
+                            errorMessage = 'Location request timed out. Please try again.';
+                            break;
+                        default:
+                            errorMessage = 'An unknown error occurred while getting your location.';
+                            break;
+                    }
+                    showMessage(errorMessage, true);
+                    locationIcon.disabled = false;
+                    locationIcon.style.opacity = '1';
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 20000, // Increased timeout for better accuracy
+                    maximumAge: 60000 // Reduce cached location age for freshness
+                }
+            );
+        }
+
+        async function loadWeatherByCoordinates(lat, lon) {
+            if (!API_KEY || API_KEY === "YOUR_API_KEY_HERE") {
+                showMessage("error: api_key is missing. please paste your openweathermap key into the code.", true);
+                return;
+            }
+
+            // Clear chat messages for consistency with city search
+            document.getElementById('chat-messages').innerHTML = '';
+
+            showMessage("fetching weather for your location...", false);
+
+            try {
+                // Fetch current weather by coordinates
+                const currentUrl = `${BASE_URL}weather?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`;
+                console.log('Fetching weather for coordinates:', lat, lon);
+                console.log('Weather API URL:', currentUrl);
+                const currentResponse = await fetchWithBackoff(currentUrl);
+                currentWeatherData = currentResponse;
+                console.log('API returned city:', currentWeatherData.name);
+                console.log('API coordinates:', currentWeatherData.coord);
+
+                // Fetch forecast
+                const forecastUrl = `${BASE_URL}forecast?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`;
+                const forecastResponse = await fetchWithBackoff(forecastUrl);
+                forecastData = forecastResponse;
+
+                // Fetch AQI
+                const aqiUrl = `${BASE_URL}air_pollution?lat=${lat}&lon=${lon}&appid=${API_KEY}`;
+                const aqiResponse = await fetchWithBackoff(aqiUrl);
+                aqiData = aqiResponse;
+
+                messageBox.classList.add('hidden');
+
+                // Reset to Celsius for new location
+                currentUnit = 'celsius';
+
+                // Populate search bar with city name
+                cityInput.value = currentWeatherData.name;
+
+                renderAllData(currentWeatherData, forecastData, aqiData);
+
+                // Update the button text after rendering
+                unitToggleButton.textContent = currentUnit === 'celsius' ? 'Switch to °F' : 'Switch to °C';
+
+                // Show AI assistant
+                document.getElementById('ai-weather-assistant').classList.remove('hidden');
+
+            } catch (error) {
+                console.error("error fetching location weather:", error);
+                showMessage(`could not fetch weather for your location. please try again.`, true);
+                // Reset location icon in case of error
+                const locationIcon = document.getElementById('location-icon');
+                locationIcon.disabled = false;
+                locationIcon.style.opacity = '1';
+            }
+        }
+
+        // --- Activity Recommender Functions ---
+        function calculateBestActivityHours(forecastData, aqiData) {
+            if (!forecastData || !forecastData.list) return [];
+
+            const activities = [
+                { name: 'jogging', icon: '🏃', factors: { temp: [10, 25], humidity: [0, 70], wind: [0, 15], rain: 0, uv: [0, 6], aqi: [1, 3] } },
+                { name: 'outdoor walk', icon: '🚶', factors: { temp: [5, 30], humidity: [0, 80], wind: [0, 20], rain: 0, uv: [0, 8], aqi: [1, 4] } },
+                { name: 'shopping', icon: '🛍️', factors: { temp: [15, 28], humidity: [0, 75], wind: [0, 10], rain: 10, uv: [0, 7], aqi: [1, 3] } },
+                { name: 'commute', icon: '🚗', factors: { temp: [0, 35], humidity: [0, 90], wind: [0, 25], rain: 20, uv: [0, 10], aqi: [1, 4] } },
+                { name: 'photography', icon: '📸', factors: { temp: [10, 25], humidity: [30, 60], wind: [0, 10], rain: 0, uv: [3, 8], aqi: [1, 2] } },
+                { name: 'studying', icon: '📚', factors: { temp: [18, 25], humidity: [40, 65], wind: [0, 8], rain: 5, uv: [0, 5], aqi: [1, 3] } },
+                { name: 'gaming', icon: '🎮', factors: { temp: [20, 28], humidity: [30, 70], wind: [0, 15], rain: 50, uv: [0, 6], aqi: [1, 4] } },
+                { name: 'drying clothes', icon: '👕', factors: { temp: [15, 30], humidity: [0, 50], wind: [5, 20], rain: 0, uv: [6, 10], aqi: [1, 3] } }
+            ];
+
+            const recommendations = [];
+
+            // Get next 24 hours (8 data points, 3-hour intervals)
+            const next24Hours = forecastData.list.slice(0, 8);
+
+            activities.forEach(activity => {
+                let bestHour = null;
+                let bestScore = -1;
+
+                next24Hours.forEach((hourData, index) => {
+                    const temp = hourData.main.temp;
+                    const humidity = hourData.main.humidity;
+                    const windSpeed = hourData.wind.speed;
+                    const rainProb = hourData.pop ? hourData.pop * 100 : 0;
+                    const uvIndex = hourData.uvi || 0;
+
+                    // AQI score (1-5 scale, lower is better)
+                    const aqi = aqiData && aqiData.list && aqiData.list.length > 0 ? aqiData.list[0].main.aqi : 3;
+
+                    const factors = activity.factors;
+
+                    // Calculate score based on how well conditions match ideal ranges
+                    let score = 0;
+
+                    // Temperature score
+                    if (temp >= factors.temp[0] && temp <= factors.temp[1]) score += 2;
+                    else if (temp >= factors.temp[0] - 5 && temp <= factors.temp[1] + 5) score += 1;
+
+                    // Humidity score
+                    if (humidity >= factors.humidity[0] && humidity <= factors.humidity[1]) score += 1.5;
+                    else if (humidity >= factors.humidity[0] - 10 && humidity <= factors.humidity[1] + 10) score += 0.5;
+
+                    // Wind score
+                    if (windSpeed <= factors.wind) score += 1;
+                    else score -= 1;
+
+                    // Rain probability score
+                    if (rainProb <= factors.rain) score += 1;
+                    else score -= 2;
+
+                    // UV score
+                    if (uvIndex >= factors.uv[0] && uvIndex <= factors.uv[1]) score += 1;
+                    else if (uvIndex > factors.uv[1]) score -= 1;
+
+                    // AQI score
+                    if (aqi >= factors.aqi[0] && aqi <= factors.aqi[1]) score += 1;
+                    else if (aqi > factors.aqi[1]) score -= 1;
+
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestHour = {
+                            time: new Date(hourData.dt * 1000),
+                            temp: temp,
+                            score: score
+                        };
+                    }
+                });
+
+                if (bestHour && bestScore > 0) {
+                    recommendations.push({
+                        activity: activity,
+                        bestHour: bestHour,
+                        score: bestScore
+                    });
+                }
+            });
+
+            // Sort by score and return top recommendations
+            return recommendations.sort((a, b) => b.score - a.score).slice(0, 4);
+        }
+
+        function updateActivityRecommenderCard() {
+            const container = document.getElementById('activity-recommendations');
+            const recommendations = calculateBestActivityHours(forecastData, aqiData);
+
+            if (recommendations.length === 0) {
+                container.innerHTML = '<p class="label-inter text-black text-xs">Unable to calculate recommendations. Please try again later.</p>';
+                return;
+            }
+
+            container.innerHTML = recommendations.slice(0, 4).map(rec => {
+                const timeStr = rec.bestHour.time.toLocaleTimeString('en-US', {
+                    hour: 'numeric',
+                    hour12: true
+                });
+
+                // Get reasons based on the activity factors and current conditions
+                const reasons = [];
+                const temp = rec.bestHour.temp;
+                const factors = rec.activity.factors;
+
+                if (temp >= factors.temp[0] && temp <= factors.temp[1]) {
+                    reasons.push('optimal temperature');
+                } else if (temp < factors.temp[0]) {
+                    reasons.push('cooler temperature');
+                } else {
+                    reasons.push('warmer temperature');
+                }
+
+                // Add UV info if relevant
+                if (rec.activity.name === 'photography' || rec.activity.name === 'drying clothes') {
+                    reasons.push('good UV conditions');
+                } else {
+                    reasons.push('low UV');
+                }
+
+                // Add wind/rain info
+                if (rec.activity.name === 'drying clothes') {
+                    reasons.push('good wind');
+                } else {
+                    reasons.push('calm conditions');
+                }
+
+                const reasonStr = reasons.slice(0, 2).join(', ');
+
+                return `<p class="label-inter text-sm p-2 bg-white bg-opacity-20 rounded-lg bold-black-text">${rec.activity.icon} Best time to ${rec.activity.name} today: ${timeStr} (${reasonStr})</p>`;
+            }).join('');
+        }
+
+        // --- Core Rendering Function ---
+
+        function renderAllData(currentData, forecastData, aqiData) {
+            renderMainWeather(currentData);
+            renderMetrics(currentData);
+            renderSunriseSunset(currentData);
+            renderAQI(aqiData);
+            renderHourlyChart(forecastData);
+            renderFiveDayForecast(forecastData);
+            renderWeatherSummary(currentData);
+            updateWindCompass(currentData.wind.deg);
+            renderWeatherAlerts(currentData, forecastData);
+            renderClothingRecommendation(currentData, aqiData);
+            updateActivityRecommenderCard();
+
+            // Show AI assistant when data is available
+            document.getElementById('ai-weather-assistant').classList.remove('hidden');
+
+            // Update the button text after rendering
+            unitToggleButton.textContent = currentUnit === 'celsius' ? 'Switch to °F' : 'Switch to °C';
+        }
+
+        // --- Rendering Functions ---
+        
+        function renderWeatherSummary(data) {
+            // Use raw Celsius data for summary construction
+            const temp = data.main.temp;
+            const feelsLike = data.main.feels_like;
+            const unitSymbol = currentUnit === 'celsius' ? '°c' : '°f';
+            
+            // Convert temps for the summary text only if F is selected
+            const displayTemp = formatTemperature(temp).split('°')[0];
+            const displayFeelsLike = formatTemperature(feelsLike).split('°')[0];
+
+            const conditionDesc = data.weather[0].description.toLowerCase();
+            const humidity = data.main.humidity;
+            const windSpeed = data.wind.speed.toFixed(1);
+            const sunrise = new Date(data.sys.sunrise * 1000).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase();
+            const sunset = new Date(data.sys.sunset * 1000).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase();
+
+            // MODIFIED: using current unit symbol
+            let summary = `the current climate of ${data.name.toLowerCase()} is characterized by ${conditionDesc}. the air feels crisp with a temperature of ${displayTemp}${unitSymbol},while humidity stands at ${humidity}%. there is a gentle breeze blowing at ${windSpeed} m/s. the sun rose this morning at ${sunrise} and is set to descend at ${sunset}.`;
+
+            // Capitalize the first letter for a clean sentence
+            document.getElementById('weather-summary').innerHTML = summary.charAt(0).toUpperCase() + summary.slice(1);
+        }
+
+
+        function renderMainWeather(data) {
+            const main = data.main;
+            const weather = data.weather[0];
+            const icon = getWeatherIcon(weather.main);
+
+            document.getElementById('city-name').textContent = data.name.toLowerCase();
+            // Use formatTemperature for main temperature
+            document.getElementById('temperature').textContent = formatTemperature(main.temp).toUpperCase();
+            document.getElementById('condition').textContent = weather.description.toLowerCase();
+            
+            document.getElementById('weather-icon-main').innerHTML = `<span class="${icon.color}">${icon.emoji}</span>`;
+
+            const date = new Date(data.dt * 1000);
+            const dateStr = date.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' }).toLowerCase();
+            const timeStr = date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase();
+            
+            document.getElementById('date-time').innerHTML = `<i data-lucide="calendar" class="w-6 h-6 opacity-70"></i> <span class="cursive-secondary !text-2xl">${dateStr}, ${timeStr}</span>`;
+            
+            lucide.createIcons();
+        }
+
+        function renderMetrics(data) {
+            const main = data.main;
+            const visibilityMeters = data.visibility || 0;
+            const visibilityKm = (visibilityMeters / 1000).toFixed(0);
+
+            document.getElementById('humidity').textContent = `${main.humidity}%`;
+            document.getElementById('wind-speed').textContent = `${data.wind.speed.toFixed(1)} m/s`;
+            // Use formatTemperature for Feels Like
+            document.getElementById('feels-like').textContent = formatTemperature(main.feels_like).toUpperCase();
+            document.getElementById('visibility').textContent = `${visibilityKm} km`;
+        }
+        
+        function renderSunriseSunset(data) {
+            const sunrise = new Date(data.sys.sunrise * 1000);
+            const sunset = new Date(data.sys.sunset * 1000);
+
+            document.getElementById('sunrise-time').textContent = sunrise.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase();
+            document.getElementById('sunset-time').textContent = sunset.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase();
+        }
+
+        // AQI rendering is unit independent (data is passed from global storage)
+        function renderAQI(data) {
+            const aqiEl = document.getElementById('aqi-metrics');
+            aqiEl.innerHTML = ''; 
+            
+            if (data && data.list && data.list.length > 0) {
+                const components = data.list[0].components;
+                const aqiStatus = data.list[0].main.aqi; 
+
+                const aqiText = {
+                    1: 'good', 2: 'fair', 3: 'moderate', 4: 'poor', 5: 'very poor'
+                }[aqiStatus] || 'unknown';
+
+                const aqiColor = {
+                    1: 'text-green-500', 2: 'text-yellow-500', 3: 'text-orange-500', 4: 'text-red-500', 5: 'text-darkgreen-500'
+                }[aqiStatus] || 'text-black';
+
+
+                // Main AQI Status
+                aqiEl.innerHTML += `
+                    <div class="col-span-2 text-center mb-2">
+                        <p class="label-inter !text-base">overall status</p>
+                        <p class="cursive-secondary !text-3xl ${aqiColor}">${aqiText}</p>
+                    </div>
+                `;
+
+                const metrics = ['co', 'so2', 'o3', 'no2']; 
+
+                metrics.forEach(metricKey => {
+                    const value = components[metricKey] || 0;
+                    
+                    const item = document.createElement('div');
+                    item.className = 'text-center p-3 rounded-xl glass-card text-black';
+                    item.innerHTML = `
+                        <p class="label-inter !text-sm">${metricKey} (μg/m³)</p>
+                        <p class="cursive-secondary !text-2xl">${value.toFixed(1)}</p>
+                    `;
+                    aqiEl.appendChild(item);
+                });
+            } else {
+                aqiEl.innerHTML = '<p class="col-span-2 text-center text-black label-inter">aqi data not available.</p>';
+            }
+        }
+
+        function renderFiveDayForecast(data) {
+            const forecastEl = document.getElementById('five-day-forecast');
+            forecastEl.innerHTML = '';
+            
+            const dailyForecasts = {};
+            const today = new Date().toISOString().split('T')[0];
+
+            data.list.forEach(item => {
+                const date = new Date(item.dt * 1000);
+                const dayKey = date.toISOString().split('T')[0];
+                
+                if (dayKey === today) return; 
+
+                if (!dailyForecasts[dayKey]) {
+                    dailyForecasts[dayKey] = {
+                        temps: [],
+                        condition: item.weather[0].main,
+                        date: date
+                    };
+                }
+                dailyForecasts[dayKey].temps.push(item.main.temp);
+            });
+
+            const nextFiveDays = Object.keys(dailyForecasts).slice(0, 5);
+
+            nextFiveDays.forEach(dayKey => {
+                const dayData = dailyForecasts[dayKey];
+                const temps = dayData.temps;
+                
+                const maxTempC = Math.max(...temps);
+                const minTempC = Math.min(...temps);
+                
+                // Format for display
+                const maxTempDisplay = formatTemperature(maxTempC).split('°')[0];
+                const minTempDisplay = formatTemperature(minTempC).split('°')[0];
+                const unitSymbol = currentUnit === 'celsius' ? '°c' : '°f';
+
+                const dayName = dayData.date.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+                const icon = getWeatherIcon(dayData.condition);
+
+                const item = document.createElement('div');
+                item.className = 'flex items-center justify-between p-4 rounded-xl glass-card'; 
+                item.innerHTML = `
+                    <div class="flex items-center space-x-4">
+                        <i data-lucide="${icon.name}" class="w-7 h-7 ${icon.color}"></i>
+                        <span class="cursive-secondary !text-xl">${dayName}</span>
+                    </div>
+                    <span class="cursive-secondary !text-xl">${maxTempDisplay}${unitSymbol} / ${minTempDisplay}${unitSymbol}</span>
+                `;
+                forecastEl.appendChild(item);
+            });
+            lucide.createIcons(); 
+        }
+
+        // --- Chart Rendering (Updates temperature values) ---
+        function renderHourlyChart(data) {
+            const hourlyEl = document.getElementById('hourly-chart');
+            
+            if (hourlyChartInstance) {
+                hourlyChartInstance.destroy();
+            }
+
+            const now = new Date();
+            const todayForecast = data.list
+                .filter(item => new Date(item.dt * 1000) >= now) 
+                .slice(0, 8); 
+
+            const labels = todayForecast.map(item => 
+                new Date(item.dt * 1000).toLocaleTimeString('en-US', { hour: '2-digit', hour12: true }).toLowerCase()
+            );
+            
+            // Convert or use C based on currentUnit
+            const temperatures = todayForecast.map(item => 
+                currentUnit === 'fahrenheit' ? cToF(item.main.temp).toFixed(1) : item.main.temp.toFixed(1)
+            );
+            
+            const unitLabel = currentUnit === 'celsius' ? '°c' : '°f';
+
+            const chartData = {
+                labels: labels,
+                datasets: [{
+                    label: `temperature (${unitLabel})`,
+                    data: temperatures,
+                    borderColor: '#0047AB', 
+                    backgroundColor: 'rgba(0, 71, 171, 0.3)', 
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#0047AB', 
+                    pointBorderColor: 'white',
+                    pointRadius: 6,
+                    pointHoverRadius: 8,
+                }]
+            };
+
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        titleFont: { size: 18, family: 'Dancing Script' },
+                        bodyFont: { size: 16, family: 'Dancing Script' },
+                        callbacks: {
+                             title: (context) => context[0].label,
+                             label: (context) => `temp: ${context.formattedValue}${unitLabel}`,
+                             afterBody: (context) => `condition: ${todayForecast[context[0].dataIndex].weather[0].main.toLowerCase()}`,
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(51, 51, 51, 0.1)' },
+                        ticks: { color: '#000000', font: { size: 16, family: 'Dancing Script' } } 
+                    },
+                    y: {
+                        title: { 
+                            display: true, 
+                            text: `temperature (${unitLabel})`,
+                            color: '#000000', 
+                            font: { size: 18, family: 'Dancing Script' }
+                        },
+                        grid: { color: 'rgba(51, 51, 51, 0.1)' },
+                        ticks: { color: '#000000', font: { size: 16, family: 'Dancing Script' } } 
+                    }
+                }
+            };
+
+            hourlyChartInstance = new Chart(hourlyEl, {
+                type: 'line',
+                data: chartData,
+                options: chartOptions
+            });
+        }
+
+        // --- Weather Alerts Function ---
+        function checkWeatherAlerts(currentData, forecastData) {
+            const alerts = [];
+            const temp = currentData.main.temp;
+            const windSpeed = currentData.wind.speed;
+            const condition = currentData.weather[0].main.toLowerCase();
+            const rainChance = forecastData.list.slice(0, 3).some(item => item.weather[0].main.toLowerCase().includes('rain'));
+
+            if (temp > 30) {
+                alerts.push({
+                    type: 'heat',
+                    title: '🔥 heatwave alert',
+                    message: `temperature is ${temp.toFixed(1)}°c - stay hydrated and avoid prolonged sun exposure!`
+                });
+            }
+
+            if (windSpeed > 12) {
+                alerts.push({
+                    type: 'wind',
+                    title: '💨 strong wind alert',
+                    message: `wind speed is ${windSpeed.toFixed(1)} m/s - secure loose objects and be cautious outdoors!`
+                });
+            }
+
+            if (condition.includes('thunderstorm') || condition.includes('storm')) {
+                alerts.push({
+                    type: 'storm',
+                    title: '⛈️ severe weather alert',
+                    message: 'thunderstorm detected - seek shelter immediately!'
+                });
+            }
+
+            if (rainChance) {
+                alerts.push({
+                    type: 'rain',
+                    title: '🌧️ heavy rain forecast',
+                    message: 'expect heavy rainfall in the next few hours - bring an umbrella!'
+                });
+            }
+
+            return alerts;
+        }
+
+        function renderWeatherAlerts(currentData, forecastData) {
+            const alertsContainer = document.getElementById('alerts-container');
+            const weatherAlertsDiv = document.getElementById('weather-alerts');
+            const alerts = checkWeatherAlerts(currentData, forecastData);
+
+            alertsContainer.innerHTML = '';
+            
+            if (alerts.length > 0) {
+                weatherAlertsDiv.classList.remove('hidden');
+                alerts.forEach(alert => {
+                    const alertEl = document.createElement('div');
+                    alertEl.className = `alert-box alert-${alert.type}`;
+                    alertEl.innerHTML = `
+                        <h4 class="cursive-secondary !text-xl mb-2">${alert.title}</h4>
+                        <p class="label-inter !text-sm">${alert.message}</p>
+                    `;
+                    alertsContainer.appendChild(alertEl);
+                });
+                requestNotificationPermission(alerts);
+            } else {
+                weatherAlertsDiv.classList.add('hidden');
+            }
+        }
+
+        function requestNotificationPermission(alerts) {
+            if ('Notification' in window && Notification.permission === 'granted' && alerts.length > 0) {
+                const alert = alerts[0];
+                new Notification('Klimate Weather Alert', {
+                    body: alert.message,
+                    icon: '🌤️'
+                });
+            } else if ('Notification' in window && Notification.permission !== 'denied' && alerts.length > 0) {
+                Notification.requestPermission().then(permission => {
+                    if (permission === 'granted') {
+                        const alert = alerts[0];
+                        new Notification('Klimate Weather Alert', {
+                            body: alert.message,
+                            icon: '🌤️'
+                        });
+                    }
+                });
+            }
+        }
+
+        // --- Clothing Recommendation Function ---
+        function getClothingRecommendations(weatherData, aqiData) {
+            const temp = weatherData.main.temp;
+            const humidity = weatherData.main.humidity;
+            const windSpeed = weatherData.wind.speed;
+            const condition = weatherData.weather[0].main.toLowerCase();
+            
+            let recommendations = [];
+
+            if (temp < 0) {
+                recommendations.push('🧥 Heavy winter coat');
+                recommendations.push('🧤 Insulated gloves');
+                recommendations.push('🎿 Thermal base layers');
+            } else if (temp < 10) {
+                recommendations.push('🧥 Warm jacket or sweater');
+                recommendations.push('👖 Long pants or jeans');
+                recommendations.push('🧣 Light scarf');
+            } else if (temp < 15) {
+                recommendations.push('🧥 Light jacket or cardigan');
+                recommendations.push('👖 Long pants');
+                recommendations.push('👟 Comfortable shoes');
+            } else if (temp < 20) {
+                recommendations.push('👕 Light shirt or t-shirt');
+                recommendations.push('👖 Long pants or jeans');
+            } else if (temp < 25) {
+                recommendations.push('👕 Light t-shirt or blouse');
+                recommendations.push('👖 Shorts or light pants');
+                recommendations.push('😎 Sunglasses');
+            } else {
+                recommendations.push('👕 Light breathable shirt');
+                recommendations.push('🩳 Shorts');
+                recommendations.push('👟 Light shoes or sandals');
+                recommendations.push('😎 Sunglasses & hat');
+            }
+
+            if (humidity > 70) {
+                recommendations.push('💧 Lightweight, breathable fabrics');
+            }
+
+            if (windSpeed > 15) {
+                recommendations.push('🌬️ Windbreaker or jacket');
+            }
+
+            if (condition.includes('rain') || condition.includes('drizzle')) {
+                recommendations.push('☔ Waterproof jacket & umbrella');
+            }
+
+            if (condition.includes('sunny') || condition.includes('clear')) {
+                recommendations.push('☀️ Sunscreen (SPF 30+)');
+            }
+
+            return recommendations;
+        }
+
+        function renderClothingRecommendation(weatherData, aqiData) {
+            const clothingAdvice = document.getElementById('clothing-advice');
+            const recommendations = getClothingRecommendations(weatherData, aqiData);
+
+            clothingAdvice.innerHTML = recommendations.map(rec =>
+                `<p class="label-inter text-sm p-2 bg-white bg-opacity-20 rounded-lg bold-black-text">${rec}</p>`
+            ).join('');
+        }
+
+        // --- Travel Mode: Compare Cities Function ---
+        async function compareCitiesWeather(cityA, cityB) {
+            const comparisonResult = document.getElementById('comparison-result');
+            comparisonResult.innerHTML = '<p class="label-inter bold-black-text">loading comparison...</p>';
+
+            try {
+                const urlA = `${BASE_URL}weather?q=${cityA}&units=metric&appid=${API_KEY}`;
+                const urlB = `${BASE_URL}weather?q=${cityB}&units=metric&appid=${API_KEY}`;
+
+                const [dataA, dataB] = await Promise.all([
+                    fetchWithBackoff(urlA),
+                    fetchWithBackoff(urlB)
+                ]);
+
+                const tempA = formatTemperature(dataA.main.temp).split('°')[0];
+                const tempB = formatTemperature(dataB.main.temp).split('°')[0];
+                const unitSymbol = currentUnit === 'celsius' ? '°c' : '°f';
+
+                const weatherScore = (data) => {
+                    const tempScore = data.main.temp > 15 && data.main.temp < 25 ? 2 : 1;
+                    const rainScore = data.weather[0].main.toLowerCase().includes('rain') ? 0 : 2;
+                    const windScore = data.wind.speed < 10 ? 2 : 1;
+                    return tempScore + rainScore + windScore;
+                };
+
+                const scoreA = weatherScore(dataA);
+                const scoreB = weatherScore(dataB);
+
+                const better = scoreA > scoreB ? cityA : cityB;
+                const suggestion = scoreA > scoreB 
+                    ? `${cityA} has better weather today - warmer and more pleasant for travel!`
+                    : `${cityB} has better weather today - cooler and less rainy!`;
+
+                comparisonResult.innerHTML = `
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="p-4 bg-white bg-opacity-20 rounded-xl text-center">
+                            <h4 class="cursive-secondary !text-xl mb-2 capitalize bold-black-text">${cityA}</h4>
+                            <p class="label-inter !text-sm bold-black-text">temperature</p>
+                            <p class="cursive-secondary !text-2xl bold-black-text">${tempA}${unitSymbol}</p>
+                            <p class="label-inter !text-sm mt-2 bold-black-text">humidity</p>
+                            <p class="cursive-secondary !text-xl bold-black-text">${dataA.main.humidity}%</p>
+                            <p class="label-inter !text-sm mt-2 bold-black-text">condition</p>
+                            <p class="cursive-secondary !text-sm bold-black-text">${dataA.weather[0].main.toLowerCase()}</p>
+                        </div>
+                        <div class="p-4 bg-white bg-opacity-20 rounded-xl text-center">
+                            <h4 class="cursive-secondary !text-xl mb-2 capitalize bold-black-text">${cityB}</h4>
+                            <p class="label-inter !text-sm bold-black-text">temperature</p>
+                            <p class="cursive-secondary !text-2xl bold-black-text">${tempB}${unitSymbol}</p>
+                            <p class="label-inter !text-sm mt-2 bold-black-text">humidity</p>
+                            <p class="cursive-secondary !text-sm bold-black-text">${dataB.main.humidity}%</p>
+                            <p class="label-inter !text-sm mt-2 bold-black-text">condition</p>
+                            <p class="cursive-secondary !text-sm bold-black-text">${dataB.weather[0].main.toLowerCase()}</p>
+                        </div>
+                    </div>
+                    <div class="p-3 bg-blue-300 bg-opacity-30 rounded-xl mt-4 text-center">
+                        <p class="cursive-secondary !text-lg bold-black-text">✈️ recommendation</p>
+                        <p class="label-inter !text-sm mt-2 bold-black-text">${suggestion}</p>
+                    </div>
+                `;
+            } catch (error) {
+                comparisonResult.innerHTML = '<p class="label-inter text-red-500 bold-black-text">error comparing cities. please check the city names.</p>';
+            }
+        }
+
+        // --- AI Weather Assistant Function ---
+        async function generateAIWeatherResponse(userMessage, weatherData, forecastData, aqiData) {
+            console.log('AI_API_KEY:', AI_API_KEY);
+            console.log('AI_API_KEY check:', AI_API_KEY && AI_API_KEY !== "YOUR_AI_API_KEY_HERE");
+
+            // If AI API key is provided, use AI API
+            if (AI_API_KEY && AI_API_KEY !== "YOUR_AI_API_KEY_HERE") {
+                console.log('Using AI API path');
+                try {
+                    let prompt;
+
+                    if (weatherData) {
+                        // Weather data is available
+                        prompt = `You are a helpful weather assistant. The user asked: "${userMessage}"
+
+Current weather in ${weatherData.name}:
+- Temperature: ${weatherData.main.temp}°C (${formatTemperature(weatherData.main.temp)})
+- Condition: ${weatherData.weather[0].description}
+- Humidity: ${weatherData.main.humidity}%
+- Wind Speed: ${weatherData.wind.speed} m/s
+- Feels Like: ${weatherData.main.feels_like}°C
+- Visibility: ${weatherData.visibility ? (weatherData.visibility / 1000).toFixed(0) + ' km' : 'N/A'}
+
+Air Quality: ${aqiData && aqiData.list && aqiData.list.length > 0 ? (() => {
+    const aqi = aqiData.list[0].main.aqi;
+    const levels = ['Good', 'Fair', 'Moderate', 'Poor', 'Very Poor'];
+    return levels[aqi - 1] || 'Unknown';
+})() : 'N/A'}
+
+Forecast for next few hours:
+${forecastData.list.slice(0, 8).map(item => {
+    const time = new Date(item.dt * 1000).toLocaleTimeString('en-US', { hour: '2-digit', hour12: true });
+    return `- ${time}: ${item.main.temp}°C, ${item.weather[0].description}`;
+}).join('\n')}
+
+Please provide a helpful, concise response about the weather based on the user's question. Keep it friendly and informative.`;
+                    } else {
+                        // No weather data available
+                        prompt = `You are a helpful weather assistant. The user asked: "${userMessage}"
+
+I don't have current weather data loaded yet. Please search for a city first to get detailed weather information. However, I can still help answer general weather-related questions or provide weather tips.
+
+Please provide a helpful response based on the user's question, and suggest they search for a specific city for detailed weather information.`;
+                    }
+
+                    // Use Groq API
+                    console.log('Attempting Groq API call with key starting with:', AI_API_KEY.substring(0, 10) + '...');
+                    console.log('Prompt length:', prompt.length);
+
+                    const requestBody = {
+                        model: 'llama-3.1-8b-instant',
+                        messages: [{ role: 'user', content: prompt }],
+                        max_tokens: 500,
+                        temperature: 0.7
+                    };
+                    console.log('Request body:', JSON.stringify(requestBody, null, 2));
+
+                    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${AI_API_KEY}`
+                        },
+                        body: JSON.stringify(requestBody)
+                    });
+
+                    console.log('Groq API response status:', response.status);
+                    console.log('Groq API response ok:', response.ok);
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        console.log('Groq API response data:', data);
+
+                        if (data.choices && data.choices[0] && data.choices[0].message) {
+                            const aiResponse = data.choices[0].message.content.trim();
+                            console.log('AI Response:', aiResponse);
+                            return aiResponse;
+                        } else {
+                            console.error('Unexpected response structure:', data);
+                            throw new Error('Invalid response structure from Groq API');
+                        }
+                    } else {
+                        const errorText = await response.text();
+                        console.error('Groq API error response:', errorText);
+                        throw new Error(`Groq API failed: ${response.status} - ${errorText}`);
+                    }
+                } catch (error) {
+                    console.error('AI API failed, falling back to rule-based responses:', error);
+                    // Show error to user
+                    return `Sorry, I couldn't connect to the AI service right now. Error: ${error.message}. Please try again later or check your internet connection.`;
+                }
+            } else {
+                console.log('AI API key not provided or invalid, using rule-based responses');
+                return 'AI API key not configured. Please check your Groq API key setup.';
+            }
+
+            // Fallback to rule-based responses
+            console.log('Using rule-based responses for message:', userMessage);
+            const keywords = userMessage.toLowerCase();
+            const temp = weatherData.main.temp;
+            const condition = weatherData.weather[0].main.toLowerCase();
+            const humidity = weatherData.main.humidity;
+            const windSpeed = weatherData.wind.speed;
+
+            let response = '';
+
+            if (keywords.includes('what') || keywords.includes('tell') || keywords.includes('how')) {
+                response = `right now in ${weatherData.name}, it's ${temp.toFixed(1)}°c and ${condition}. humidity is ${humidity}%, and wind speed is ${windSpeed.toFixed(1)} m/s. `;
+            }
+
+            if (keywords.includes('rain') || keywords.includes('wet')) {
+                response += condition.includes('rain') ? 'yes, it\'s raining! bring an umbrella.' : 'no rain expected today, enjoy the dry weather!';
+            } else if (keywords.includes('cold') || keywords.includes('warm') || keywords.includes('hot')) {
+                if (temp < 10) {
+                    response += 'it\'s quite cold! wear warm clothing.';
+                } else if (temp > 25) {
+                    response += 'it\'s warm and comfortable weather!';
+                } else {
+                    response += 'the temperature is mild and pleasant.';
+                }
+            } else if (keywords.includes('wind')) {
+                response += windSpeed > 10 ? 'strong winds today - stay safe!' : 'light breeze, perfect conditions!';
+            } else if (keywords.includes('humid')) {
+                response += humidity > 70 ? 'quite humid, you might feel sticky!' : 'comfortable humidity levels!';
+            } else if (keywords.includes('forecast') || keywords.includes('tomorrow') || keywords.includes('next')) {
+                const nextDay = forecastData.list[8];
+                if (nextDay) {
+                    const nextTemp = nextDay.main.temp.toFixed(1);
+                    response += `tomorrow: ${nextTemp}°c and ${nextDay.weather[0].main.toLowerCase()}. `;
+                }
+            } else if (keywords.includes('aqi') || keywords.includes('air') || keywords.includes('quality')) {
+                if (aqiData && aqiData.list && aqiData.list.length > 0) {
+                    const aqi = aqiData.list[0].main.aqi;
+                    const levels = ['good', 'fair', 'moderate', 'poor', 'very poor'];
+                    response += `air quality is ${levels[aqi - 1] || 'unknown'}. `;
+                } else {
+                    response += 'air quality data is not available. ';
+                }
+            } else if (!response) {
+                response = `the weather today is ${condition} with a temperature of ${temp.toFixed(1)}°c. would you like to know about humidity, wind, air quality, or tomorrow's forecast?`;
+            }
+
+            return response;
+        }
+
+        function renderChatMessage(message, isUser) {
+            const chatMessages = document.getElementById('chat-messages');
+            const bubble = document.createElement('div');
+            bubble.className = `chat-bubble ${isUser ? 'chat-bubble-user' : 'chat-bubble-ai'}`;
+            bubble.textContent = message;
+            chatMessages.appendChild(bubble);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // --- Wind Compass Function ---
+        function updateWindCompass(windDeg) {
+            const arrow = document.getElementById('wind-arrow');
+            if (arrow) {
+                arrow.style.transform = `rotate(${windDeg}deg)`;
+            }
+        }
+        
+        // --- Unit Toggle Handler ---
+        function toggleUnits() {
+            if (!currentWeatherData) {
+                showMessage("please search for a city before switching units.", true);
+                return;
+            }
+            
+            // Switch the unit
+            currentUnit = currentUnit === 'celsius' ? 'fahrenheit' : 'celsius';
+            
+            // Re-render all elements using the stored data (including AQI) and the new unit setting
+            renderAllData(currentWeatherData, forecastData, aqiData); 
+        }
+
+        // --- Event Handlers & Initialization ---
+
+        // Location Icon Event Listener
+        const locationIcon = document.getElementById('location-icon');
+        locationIcon.addEventListener('click', enableLiveLocation);
+
+        const handleSearch = () => {
+            const city = cityInput.value.trim();
+            if (city) {
+                // Clear all chat messages when searching for a new city
+                document.getElementById('chat-messages').innerHTML = '';
+                // Reset to Celsius before fetching a new city
+                currentUnit = 'celsius';
+                fetchWeatherData(city);
+            } else {
+                showMessage("please enter a city name to search.", true);
+            }
+        };
+
+        searchButton.addEventListener('click', handleSearch);
+        unitToggleButton.addEventListener('click', toggleUnits); 
+
+        cityInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                handleSearch();
+            }
+        });
+
+        // AI Chat Event Listeners
+        const aiSendBtn = document.getElementById('ai-send-btn');
+        const aiChatInput = document.getElementById('ai-chat-input');
+
+        const handleAIChat = async () => {
+            const message = aiChatInput.value.trim();
+            if (message) {
+                renderChatMessage(message, true);
+                aiChatInput.value = '';
+                try {
+                    const response = await generateAIWeatherResponse(message, currentWeatherData, forecastData, aqiData);
+                    renderChatMessage(response, false);
+                } catch (error) {
+                    renderChatMessage('Sorry, I encountered an error. Please try again.', false);
+                }
+            }
+        };
+
+        aiSendBtn.addEventListener('click', handleAIChat);
+        aiChatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                handleAIChat();
+            }
+        });
+
+        // Travel Mode Event Listener
+        const compareCitiesBtn = document.getElementById('compare-cities-btn');
+        const cityAInput = document.getElementById('city-a-input');
+        const cityBInput = document.getElementById('city-b-input');
+
+        compareCitiesBtn.addEventListener('click', () => {
+            const cityA = cityAInput.value.trim();
+            const cityB = cityBInput.value.trim();
+            if (cityA && cityB) {
+                compareCitiesWeather(cityA, cityB);
+            } else {
+                document.getElementById('comparison-result').innerHTML = '<p class="label-inter text-red-500 bold-black-text">please enter both city names!</p>';
+            }
+        });
+
+        // Initial load
+        window.onload = () => {
+            lucide.createIcons();
+            cityInput.value = ""; 
+            showMessage("enter a city to see the weather!", false);
+            document.getElementById('weather-summary').textContent = "A detailed summary of the current conditions will appear here after a successful city search.";
+            unitToggleButton.textContent = 'Switch to °F'; // Set initial button text
+        };
+    </script>
+</body>
+</html>
